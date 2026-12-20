@@ -1,0 +1,8 @@
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\obj\Release\FixMyCollision.csproj.AssemblyReference.cache
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\obj\Release\FixMyCollision.GeneratedMSBuildEditorConfig.editorconfig
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\obj\Release\FixMyCollision.csproj.CoreCompileInputs.cache
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\obj\Release\FixMyCollision.sourcelink.json
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\bin\Release\FixMyCollision.dll
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\bin\Release\FixMyCollision.pdb
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\obj\Release\FixMyCollision.dll
+D:\Unity\ModDev\ChilloutVR-mods\FixMyCollision\obj\Release\FixMyCollision.pdb
