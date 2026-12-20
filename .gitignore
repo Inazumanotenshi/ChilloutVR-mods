@@ -5,3 +5,8 @@ PropLoadingHexagonRelive/PropLoadingHexagon/bin/
 PropLoadingHexagonRelive/PropLoadingHexagon/obj/
 PropLoadingHexagonRelive/.vs/
 PropLoadingHexagonRelive/**/*.user
+
+.tools/
+.decompiled/
+DynamicBoneInteractionFix/bin/
+DynamicBoneInteractionFix/obj/

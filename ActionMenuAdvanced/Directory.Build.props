@@ -16,7 +16,7 @@
         <Nullable>enable</Nullable>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <LangVersion>latest</LangVersion>
-        <Version>0.3.0</Version>
+        <Version>0.3.1</Version>
         <DebugSymbols>true</DebugSymbols>
         <DebugType>embedded</DebugType>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>

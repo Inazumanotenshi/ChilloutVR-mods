@@ -59,7 +59,7 @@ namespace ActionMenu
             }
         }
 
-        public const string ModVersion = "0.3.0";
+        public const string ModVersion = "0.3.1";
 
         // debug mode: verbose log and version/debug display below the menu
         internal static bool DebugMode => instance?.debugMode?.Value == true;
@@ -664,6 +664,16 @@ namespace ActionMenu
 
                 case SettingsType.GameObjectDropdown: {
                     var submenuName = Path(menuPrefix, s.name);
+                    // Two dropdowns can end up with the same name (e.g. "Addon/Angel/Wings").
+                    // Dictionary.Add would throw and CVR would then fail to set up the whole avatar,
+                    // so the second one gets its own submenu key instead.
+                    if (m.ContainsKey(submenuName))
+                    {
+                        var baseName = submenuName;
+                        var n = 2;
+                        while (m.ContainsKey(submenuName)) submenuName = $"{baseName} ({n++})";
+                        logger.Warning($"Avatar dropdown \"{s.name}\" ({s.machineName}) has the same name as another dropdown, using menu \"{submenuName}\"");
+                    }
                     // if parameter name has suffix Impulse, adapt control type
                     var (isImpulse, duration) = ParseImpulseTag(s.machineName);
                     var dd = s.dropDownSettings;
@@ -690,7 +700,7 @@ namespace ActionMenu
                         },
                     }).ToList();
 
-                        m.Add(submenuName, sitems);
+                    m[submenuName] = sitems;
                     break;
                 }
 
@@ -828,6 +838,8 @@ namespace ActionMenu
         private MelonPreferences_Entry<float> menuSize;
         private MelonPreferences_Entry<Vector2> menuPositionOffset, menuRotationXY;
         private MelonPreferences_Entry<KeyCode> openKeyBinding, reloadKeyBinding;
+        private MelonPreferences_Entry<bool> useMenuCssTheme;
+        private bool menuCssThemeHooked, themePending;
 
         // for mod dynamic items and menus: unique identifier -> function or menu
         private Dictionary<string, Action> callbackItems = new();
@@ -875,6 +887,8 @@ namespace ActionMenu
                 description: "Key binding to open the menu");
             reloadKeyBinding = melonPrefs.CreateEntry("reload_key_binding", KeyCode.F3, "Reload binding",
                 description: "Key binding to reload the menu (combine with shift for config reload)");
+            useMenuCssTheme = melonPrefs.CreateEntry("use_menucssloader_theme", true, "MenuCSSLoader theme",
+                description: "Load the CSS files from the ActionMenu folder of the current MenuCSSLoader theme (only if MenuCSSLoader is installed, F5 reloads them)");
             originalChoice = melonPrefs.CreateEntry("original_action_menu", "ask", "Original Action Menu",
                 description: "What to do when daky's original Action Menu is installed too: ask, advanced (pause the original) or original (pause AdvActionMenu)");
             ModSlots.Init(melonPrefs);
@@ -1380,6 +1394,20 @@ namespace ActionMenu
         private static Menus? avatarMenus;
         private static void OnAvatarAdvancedSettings(PlayerSetup __instance)
         {
+            // This runs as a Harmony postfix inside CVR's avatar setup. An exception here would make CVR
+            // fail the whole avatar ("Failed to set up our avatar"), so a broken menu must never get through.
+            try
+            {
+                BuildAvatarMenus(__instance);
+            }
+            catch (Exception e)
+            {
+                logger.Error($"Could not build the avatar menu, the avatar itself still loads: {e}");
+            }
+        }
+
+        private static void BuildAvatarMenus(PlayerSetup __instance)
+        {
             var animator = __instance.Animator;
             var advSettings = __instance.AvatarDescriptor.avatarSettings.settings;
             var menuPrefix = avatarMenuName;
@@ -1599,6 +1627,7 @@ namespace ActionMenu
                 view.TriggerEvent<string, string>("LoadActionMenu", configTxt, settingsTxt);
                 cohtmlReadyState = 2;
                 hudForce = true; // UI reloaded -> send clock/FPS again
+                SendThemeCss();
                 cohtmlView.enabled = false; // hide it by default
                 menuOpen = false;
                 menuHidden = true;
@@ -1713,6 +1742,40 @@ namespace ActionMenu
             finally
             {
                 keepMenuOnce = false;
+            }
+        }
+
+        // CSS files of the current MenuCSSLoader theme: UserData\MenuCSSLoader\<theme>\ActionMenu\*.css
+        // MenuCSSLoader is optional: we only read its preference, no reference to its DLL
+        private void SendThemeCss()
+        {
+            try
+            {
+                var view = cohtmlView?.View;
+                if (view == null) return;
+                var files = new List<string>();
+                var theme = MelonPreferences.GetEntry<string>("MenuCSSLoader", "CurrentTheme");
+                if (theme != null)
+                {
+                    if (!menuCssThemeHooked)
+                    {
+                        menuCssThemeHooked = true;
+                        theme.OnEntryValueChanged.Subscribe((_, _) => themePending = true);
+                    }
+                    if (useMenuCssTheme?.Value != false)
+                    {
+                        var dir = System.IO.Path.GetFullPath(System.IO.Path.Combine("UserData", "MenuCSSLoader",
+                            string.IsNullOrWhiteSpace(theme.Value) ? "Default" : theme.Value, "ActionMenu"));
+                        if (Directory.Exists(dir))
+                            files = Directory.GetFiles(dir, "*.css").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+                    }
+                }
+                view.TriggerEvent<string>("ThemeCss", JsonSerialize(files));
+                if (DebugMode || files.Count > 0) logger.Msg($"Theme: {files.Count} CSS file(s) from MenuCSSLoader theme \"{theme?.Value}\"");
+            }
+            catch (Exception e)
+            {
+                logger.Warning($"Loading the MenuCSSLoader theme failed: {e.Message}");
             }
         }
 
@@ -1896,6 +1959,13 @@ namespace ActionMenu
                     SendHudInfo();
             }
 
+            // theme changed or F5 pressed: send the CSS files once the menu is open (the view is paused while closed)
+            if (themePending && cohtmlReadyState == 2 && menuOpen)
+            {
+                themePending = false;
+                SendThemeCss();
+            }
+
             // parameter sync only while the menu is open
             if (cohtmlReadyState == 2 && menuOpen && Time.unscaledTime >= nextParamPoll)
             {
@@ -1915,6 +1985,10 @@ namespace ActionMenu
                 if (!string.IsNullOrEmpty(keys))
                     cohtmlView.View.TriggerEvent<string>("KeyInput", keys);
             }
+
+            // F5 like MenuCSSLoader: load the theme files again (the folder is read every time)
+            if (Input.GetKeyDown(KeyCode.F5))
+                themePending = true;
 
             if (Input.GetKeyDown(reloadKeyBinding.Value)) {
                 var shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);

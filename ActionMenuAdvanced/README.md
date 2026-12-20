@@ -20,6 +20,7 @@ AdvActionMenu keeps everything you know from the original (avatar toggles, dropd
 - **Desktop keyboard input** for the number pad (digits, Enter, Backspace, Escape)
 - **Works next to the original:** if daky's Action Menu is installed too, you choose which one to use and your VR bindings keep working
 - **Settings of other mods in the wheel:** pick up to 10 settings of any mod in the Quick Menu, they show up under "Mods"
+- **Themes:** restyle the wheel with your own CSS, also as part of a [MenuCSSLoader](https://github.com/kafeijao/Kafe_CVR_Mods/tree/master/MenuCSSLoader) theme
 - **Compatible with mods made for the original:** mods that add their own menus through daky's Action Menu work with AdvActionMenu too
 - **Debug mode** with version display and verbose logging
 - **Fix:** the mouse cursor no longer stays unlocked after the menu was closed by opening the ChilloutVR menu (Esc or Tab)
@@ -102,6 +103,40 @@ Many mods only have their settings in the ChilloutVR menu. With the mod slots yo
 
 Mods without an icon get a puzzle piece under "Mods". To use your own icon, put `<mod name>.svg` or `<mod name>.png` into `UserData\AdvActionMenu\ModIcons` (the folder is created on the first start). The name is either the mod's name as shown in the slot or the name of its section in `MelonPreferences.cfg`, for example `CVR Goes Brrr~.png` or `CVRGoesBrrr.png`
 
+## Themes (custom CSS)
+
+You can change colors, fonts and icons of the wheel with your own CSS
+
+**With MenuCSSLoader:** add a folder `ActionMenu` to your theme, next to `MainMenu`, `QuickMenu` and `Keyboard`. AdvActionMenu loads all `.css` files in it and follows the theme you pick in MenuCSSLoader
+
+```
+ChilloutVR\UserData\MenuCSSLoader\<theme name>\ActionMenu\my-theme.css
+```
+
+**Without MenuCSSLoader:** put a `custom.css` into `ChilloutVR\ChilloutVR_Data\StreamingAssets\Cohtml\UIResources\AdvActionMenu\`. Updates of the mod leave it alone
+
+- `F5` loads the theme files again, `F3` reloads the whole menu
+- The easiest start are the color variables, for example:
+
+```css
+:root {
+    --hex-base: rgba(10, 20, 35, 0.8);
+    --hex-hover: rgba(20, 40, 70, 1);
+    --accent: rgba(0, 170, 255, 1);
+    --accent-active: rgba(0, 140, 220, 0.9);
+}
+```
+
+- Without a theme the wheel uses your ChilloutVR UI colors as before
+- MenuCSSLoader is optional, AdvActionMenu doesn't need it
+- The setting **MenuCSSLoader theme** turns the theme off for the wheel only
+
+All class names, variables and states, with pictures, are in the [theming guide](THEMING.md)
+
+<p align="center">
+  <img src="docs/theming-menu.png" width="560" alt="Main wheel with CSS class names">
+</p>
+
 ## Settings
 
 All settings are in the menu under the mod settings, or in `UserData\MelonPreferences.cfg` under `[AdvActionMenu]`
@@ -119,6 +154,7 @@ All settings are in the menu under the mod settings, or in `UserData\MelonPrefer
 | Debug mode | off | Verbose logging and version display below the menu |
 | Open binding | R | Key to open the menu on desktop |
 | Reload binding | F3 | Key to reload the menu (Shift + F3 also reloads the config) |
+| MenuCSSLoader theme | on | Load the `ActionMenu` folder of the current MenuCSSLoader theme (only if MenuCSSLoader is installed) |
 | Dev mode | off | Don't install the UI files, useful while working on the menu |
 
 ## Debug mode

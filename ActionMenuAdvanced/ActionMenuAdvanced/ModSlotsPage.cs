@@ -149,7 +149,16 @@ namespace ActionMenu
             {
                 if (idx <= 0) ModSlots.slots[i] = new ModSlot();
                 else if (cats[idx - 1].Identifier != s.category)
-                    ModSlots.slots[i] = new ModSlot { category = cats[idx - 1].Identifier };
+                {
+                    // select the first setting of the new mod right away, so the slot shows up in the wheel
+                    var first = ModSlots.Entries(cats[idx - 1]).FirstOrDefault();
+                    ModSlots.slots[i] = new ModSlot
+                    {
+                        category = cats[idx - 1].Identifier,
+                        entry = first?.Identifier,
+                        control = first != null ? ModSlots.ControlsFor(first).FirstOrDefault() : null,
+                    };
+                }
                 Changed(i);
             };
             QuickMenuAPI.OpenMultiSelect(ms);

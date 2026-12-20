@@ -123,11 +123,14 @@ function paint_segment(i) {
 	if (!$s || !menu) return;
 	const item = menu[i];
 	const hover = i === selected_sector;
-	// colors like the CVR UI: panels #222222 at ~75 % opacity, hover fully opaque, active = UI color
-	if (item?.enabled)
-		$s.style.backgroundColor = rgba(accent_rgb, hover ? 1 : 0.88);
-	else
-		$s.style.backgroundColor = rgba(base_rgb, hover ? 1 : 0.75);
+	// colors come from index.css (or a theme): .active = toggled on, .hover = selected
+	set_class($s, "active", !!item?.enabled);
+	set_class($s, "hover", hover);
+}
+
+function set_class($el, name, on) {
+	if (on) $el.classList.add(name);
+	else $el.classList.remove(name);
 }
 
 function repaint_all_segments() { $segs.forEach((_, i) => paint_segment(i)); }
@@ -203,8 +206,8 @@ function set_ui_colors(primary_hex, accent_hex, primary_max_luma) {
 	const p = parse_hex_limited(primary_hex, primary_max_luma ?? 20);
 	if (p) {
 		base_rgb = p;
-		document.documentElement.style.setProperty('--hex-base', rgba(base_rgb, 0.75));
-		document.documentElement.style.setProperty('--hex-hover', rgba(base_rgb, 1));
+		document.documentElement.style.setProperty('--cvr-base', rgba(base_rgb, 0.75));
+		document.documentElement.style.setProperty('--cvr-base-hover', rgba(base_rgb, 1));
 	}
 	set_accent_color(accent_hex);
 }
@@ -213,8 +216,11 @@ function set_accent_color(hex) {
 	const rgb = parse_hex_limited(hex, 120);
 	if (!rgb) return;
 	accent_rgb = rgb;
-	document.documentElement.style.setProperty('--accent', rgba(accent_rgb, 1));
-	document.documentElement.style.setProperty('--accent-soft', rgba(accent_rgb, 0.8));
+	// own variables, so themes can still override --accent etc. in :root
+	document.documentElement.style.setProperty('--cvr-accent', rgba(accent_rgb, 1));
+	document.documentElement.style.setProperty('--cvr-accent-soft', rgba(accent_rgb, 0.8));
+	document.documentElement.style.setProperty('--cvr-accent-active', rgba(accent_rgb, 0.88));
+	document.documentElement.style.setProperty('--cvr-accent-ok', rgba(accent_rgb, 0.85));
 	repaint_all_segments();
 }
 
@@ -1097,8 +1103,8 @@ const widget_numpad = (function() {
 	const fmt = v => (v == null || isNaN(v)) ? "0" : String(Math.round(Number(v) * 10000) / 10000);
 
 	const paint = () => {
-		$segs.forEach(($s, i) => $s.style.backgroundColor = rgba(base_rgb, i === sel ? 1 : 0.75));
-		$ok.style.backgroundColor = rgba(accent_rgb, in_center ? 1 : 0.85);
+		$segs.forEach(($s, i) => set_class($s, "hover", i === sel));
+		set_class($ok, "hover", in_center);
 		$text.innerHTML = typed.replace("-", "\u2212");
 		$placeholder.innerHTML = typed === "" ? fmt(current) : "";
 	};
@@ -1330,6 +1336,25 @@ engine.on('ToggleActionMenu', (show) => {
 });
 
 engine.on('AccentColor', (hex) => set_accent_color(hex));
+
+// CSS files of the current MenuCSSLoader theme (folder "ActionMenu"), list of absolute paths
+let $theme_links = [];
+engine.on('ThemeCss', (_files) => {
+	$theme_links.forEach($l => $l.parentNode?.removeChild($l));
+	$theme_links = [];
+	let files = [];
+	try { files = JSON.parse(_files) ?? []; } catch (e) { console.log("[AdvActionMenu] bad theme list", e); }
+	const $head = document.getElementsByTagName("head")[0];
+	files.forEach(path => {
+		const $l = document.createElement("link");
+		$l.rel = "stylesheet";
+		$l.type = "text/css";
+		$l.href = path;
+		$head.appendChild($l);
+		$theme_links.push($l);
+	});
+	console.log("[AdvActionMenu] theme css files: " + files.length);
+});
 engine.on('UiColors', (primary, accent, max_luma) => set_ui_colors(primary, accent, max_luma));
 
 // clock top left, FPS top right (empty text = hidden)
