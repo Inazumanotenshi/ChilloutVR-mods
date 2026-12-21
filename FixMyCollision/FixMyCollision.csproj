@@ -5,7 +5,7 @@
     <AssemblyName>FixMyCollision</AssemblyName>
     <RootNamespace>FixMyCollision</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CVRPath Condition="'$(CVRPath)' == ''">D:\SteamLibrary\steamapps\common\ChilloutVR</CVRPath>

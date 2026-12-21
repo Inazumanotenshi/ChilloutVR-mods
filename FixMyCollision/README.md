@@ -15,7 +15,7 @@ In VR, ChilloutVR moves the player collision capsule to wherever your head is (p
 - Your view is allowed to lean away from the capsule, up to a configurable distance
 - A small head sphere still stops your view at walls, so you can't lean through geometry
 - If you lean further than the allowed distance, you get pushed back like in vanilla
-- Desktop mode, holoporting and worlds that use a different playspace collision mode are not touched
+- Desktop mode, noclip, sitting, holoporting and worlds that use a different playspace collision mode are not touched
 
 ## Settings
 

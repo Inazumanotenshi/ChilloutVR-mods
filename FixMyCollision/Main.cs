@@ -5,7 +5,7 @@ using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(FixMyCollision.FixMyCollisionMod), "FixMyCollision", "0.1.0", "Inazumanotenshi")]
+[assembly: MelonInfo(typeof(FixMyCollision.FixMyCollisionMod), "FixMyCollision", "0.1.1", "Inazumanotenshi")]
 [assembly: MelonGame("ChilloutVR", "ChilloutVR")]
 
 namespace FixMyCollision
@@ -110,6 +110,10 @@ namespace FixMyCollision
 
             // Only take over in the vanilla default "Lean" mode; PushBack/Free keep their original behaviour.
             if (__instance.worldPlayspaceCollisionMode != BetterBetterCharacterController.PlayspaceCollisionMode.Lean)
+                return true;
+
+            // Noclip, sitting or paused: vanilla turns collision off there, so leave it alone
+            if (!__instance.CanCollide())
                 return true;
 
             try
